@@ -2,6 +2,7 @@ import base64
 import hashlib
 import os
 import secrets
+import re
 
 from flask import Flask, request, render_template, url_for, session
 from flask_sqlalchemy import SQLAlchemy
@@ -41,6 +42,18 @@ def hash_password(password, salt):
     salted_password = (password + salt).encode('utf-8')
     return hashlib.sha256(salted_password).hexdigest()
 
+def validate_password(password):
+    if len(password) < 8:
+        return "Password must be at least 8 characters"
+
+    if not re.search(r"[A-Z]", password):
+        return "Password must contain at least one uppercase letter"
+
+    if not re.search(r"[0-9]", password):
+        return "Password must contain at least one number"
+
+    return None
+
 # --- 1.REGISTRATION ---
 @app.route('/register', methods=['GET', 'POST'])
 def register():
@@ -50,6 +63,10 @@ def register():
 
         if User.query.filter_by(email=email).first():
             return render_template('register.html', error="Email already registered")
+
+        validation_error = validate_password(password)
+        if validation_error:
+            return render_template('register.html', error=validation_error)
 
         salt = generate_salt()
 
